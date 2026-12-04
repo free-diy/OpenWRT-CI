@@ -1,0 +1,100 @@
+name: Watch honk Branch Commit
+
+on:
+  schedule:
+    - cron: '11 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: upstream-commit-watch
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO_URL: "https://github.com/QiuSimons/luci-app-daeuniverse"
+  UPSTREAM_BRANCH: "master"
+  # 多个要触发的工作流文件名，用空格分隔（例如 "openwrt.yml n60-pro.yml"）
+  TARGET_WORKFLOWS: "openwrt.yml"
+  # 目标工作流所在的分支（默认分支）
+  TARGET_REF: "main"
+  # 仅允许在指定北京时间（UTC+8）小时段执行检查（两位数字，空格分隔）；留空 "" 表示每次定时都执行
+  ONLY_CST_HOURS: ""
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect upstream commit change and trigger target workflows
+        shell: bash
+        env:
+          # 建议使用具备当前仓库 Actions: Read and write 权限的 Fine-grained PAT
+          GH_TOKEN: ${{ secrets.WORKFLOW_TRIGGER_TOKEN }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          state_branch="ci-state/upstream-commit"
+          state_ref="refs/heads/$state_branch"
+          sha_file="latest-commit.txt"
+          snapshot="$(mktemp)"
+          trap 'rm -f "$snapshot"' EXIT
+
+          # 1. 获取目标分支最新 Commit SHA
+          latest_sha="$(
+            git ls-remote --heads "$UPSTREAM_REPO_URL" "refs/heads/$UPSTREAM_BRANCH" \
+              | awk '{print $1}'
+          )"
+
+          if [[ -z "$latest_sha" ]]; then
+            echo "Failed to fetch commit SHA for branch $UPSTREAM_BRANCH" >&2
+            exit 1
+          fi
+          printf '%s\n' "$latest_sha" > "$snapshot"
+
+          # 2. 切到独立状态分支
+          if git ls-remote --exit-code --heads origin "$state_ref" >/dev/null 2>&1; then
+            git fetch --no-tags origin "$state_ref"
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan "$state_branch"
+          fi
+
+          # 3. 对比 SHA，变化则依次触发指定工作流列表
+          if [[ -f "$sha_file" ]]; then
+            last_sha="$(tr -d '[:space:]' < "$sha_file")"
+            echo "Last SHA:   ${last_sha:-<none>}"
+            echo "Latest SHA: $latest_sha"
+
+            if [[ "$latest_sha" != "$last_sha" ]]; then
+              read -r -a workflows <<< "$TARGET_WORKFLOWS"
+              for wf in "${workflows[@]}"; do
+                [[ -n "$wf" ]] || continue
+                echo "Upstream commit changed. Triggering $wf..."
+                gh api --method POST \
+                  "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" \
+                  -f "ref=$TARGET_REF"
+              done
+            else
+              echo "No upstream commit change."
+            fi
+          else
+            echo "Recording initial upstream commit SHA: $latest_sha"
+          fi
+
+          # 4. 更新状态分支快照
+          cp "$snapshot" "$sha_file"
+          git add -- "$sha_file"
+
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m "Record upstream $UPSTREAM_BRANCH commit: ${latest_sha:0:7}"
+            git push origin "HEAD:$state_ref"
+          fi
