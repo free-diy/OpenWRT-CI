@@ -17,7 +17,7 @@ env:
   UPSTREAM_REPO_URL: "https://github.com/QiuSimons/luci-app-daeuniverse"
   UPSTREAM_BRANCH: "master"
   # 多个要触发的工作流文件名，用空格分隔（例如 "openwrt.yml n60-pro.yml"）
-  TARGET_WORKFLOWS: "openwrt.yml"
+  TARGET_WORKFLOWS: "OpenWrt-honk.yml"
   # 目标工作流所在的分支（默认分支）
   TARGET_REF: "main"
   # 仅允许在指定北京时间（UTC+8）小时段执行检查（两位数字，空格分隔）；留空 "" 表示每次定时都执行
