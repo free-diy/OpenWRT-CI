@@ -19,7 +19,7 @@ concurrency:
 
 env:
   OPENWRT_NAME: openwrt
-  DIY_P1_SH: scripts/sh/immortalwrt_diy-part1.sh
+  DIY_P1_SH: scripts/sh/diy-part1.sh
   TZ: Asia/Shanghai
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
