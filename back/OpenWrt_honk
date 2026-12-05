@@ -29,28 +29,11 @@ jobs:
         ID="x86_honk_Q"
         echo "TARGET_ID=$ID" >> $GITHUB_ENV
         echo "WEEK_ID=$(date +'%Y-%V')" >> $GITHUB_ENV
-
-        if [[ "$ID" == "x86_honk_Q" ]]; then
-          echo "REPO_URL=https://github.com/immortalwrt/immortalwrt" >> $GITHUB_ENV
-          echo "REPO_BRANCH=openwrt-25.12" >> $GITHUB_ENV
-          echo "CONFIG_FILE=configs/immortalwrt_QiuSimons_honk_x86.config" >> $GITHUB_ENV
-          echo "TARGET_PATTERN=*squashfs-combined-*.img.gz" >> $GITHUB_ENV
-          echo "DIY_P2_SH=scripts/immortalwrt_QiuSimons_honk_x86.sh" >> $GITHUB_ENV
-
-        elif [[ "$ID" == "n60-pro_25" ]]; then
-          echo "REPO_URL=https://github.com/chasey-dev/immortalwrt-mt798x-rebase" >> $GITHUB_ENV
-          echo "REPO_BRANCH=25.12" >> $GITHUB_ENV
-          echo "CONFIG_FILE=configs/immortalwrt_25.12_netcore_n60-pro.config" >> $GITHUB_ENV
-          echo "TARGET_PATTERN=*squashfs*" >> $GITHUB_ENV
-          echo "DIY_P2_SH=scripts/immortalwrt_25.12_netcore_n60-pro.sh" >> $GITHUB_ENV
-
-        elif [[ "$ID" == "x86_25_D" ]]; then
-          echo "REPO_URL=https://github.com/immortalwrt/immortalwrt" >> $GITHUB_ENV
-          echo "REPO_BRANCH=openwrt-25.12" >> $GITHUB_ENV
-          echo "CONFIG_FILE=configs/immortalwrt_daeuniverse_honk_x86.config" >> $GITHUB_ENV
-          echo "TARGET_PATTERN=*squashfs-combined-*.img.gz" >> $GITHUB_ENV
-          echo "DIY_P2_SH=scripts/immortalwrt_daeuniverse_honk_x86.sh" >> $GITHUB_ENV
-        fi
+        echo "REPO_URL=https://github.com/immortalwrt/immortalwrt" >> $GITHUB_ENV
+        echo "REPO_BRANCH=openwrt-25.12" >> $GITHUB_ENV
+        echo "CONFIG_FILE=configs/immortalwrt_QiuSimons_honk_x86.config" >> $GITHUB_ENV
+        echo "TARGET_PATTERN=*squashfs-combined-*.img.gz" >> $GITHUB_ENV
+        echo "DIY_P2_SH=scripts/immortalwrt_QiuSimons_honk_x86.sh" >> $GITHUB_ENV
 
     - name: 3. 空间清理与 I/O 优化
       uses: jlumbroso/free-disk-space@v1.3.1
@@ -291,35 +274,34 @@ jobs:
         fi
         echo "=========================================="
 
-    - name: 13. 清理同设备旧缓存 (Caches)
+    - name: 13. 清理当前设备与分支旧缓存 (Caches)
       if: always() && !cancelled()
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         echo "=========================================="
-        echo "🧹 正在清理旧缓存..."
-        
+        echo "🧹 正在清理旧缓存 (${{ env.TARGET_ID }} / ${{ env.REPO_BRANCH }})..."
+
         clean_cache() {
           local TYPE=$1
           local KEYWORD=$2
-          local TARGET_MATCH=${3:-${{ env.TARGET_ID }}} 
-          local RETAIN_COUNT=${4:-1}
-          
+          local RETAIN_COUNT=${3:-1}
+
           echo "▶️ 开始检查 $TYPE 缓存..."
-          
-          JQ_QUERY=".[] | select(.key | contains(\"$TARGET_MATCH\") and contains(\"$KEYWORD\")) | .key"
+
+          JQ_QUERY=".[] | select(.key | contains(\"${{ env.TARGET_ID }}\") and contains(\"${{ env.REPO_BRANCH }}\") and contains(\"$KEYWORD\")) | .key"
           CACHE_KEYS=$(gh cache list --limit 500 --json key,createdAt -q "sort_by(.createdAt) | reverse | $JQ_QUERY" || true)
-          
+
           if [ -n "$CACHE_KEYS" ]; then
             CACHE_ARRAY=($CACHE_KEYS)
-            
+
             if [ ${#CACHE_ARRAY[@]} -le $RETAIN_COUNT ]; then
               echo "✨ $TYPE 历史缓存数量未超限，无需清理。"
               return
             fi
-            
+
             echo "📊 发现 ${#CACHE_ARRAY[@]} 个匹配项，准备清理多余的 $((${#CACHE_ARRAY[@]} - RETAIN_COUNT)) 个旧缓存..."
-            
+
             for ((i=$RETAIN_COUNT; i<${#CACHE_ARRAY[@]}; i++)); do
               cache_key="${CACHE_ARRAY[$i]}"
               echo "🗑️ 尝试删除旧缓存: $cache_key"
@@ -329,12 +311,10 @@ jobs:
             echo "🔍 未发现历史 $TYPE 缓存"
           fi
         }
-        
-        clean_cache "dl源码" "-global-${{ env.REPO_BRANCH }}-dl-" "global" 0
-        
-        clean_cache "feeds目录" "-feeds-"
-        clean_cache "ccache编译" "-cache-"
-        
+
+        clean_cache "feeds目录" "-feeds-" 1
+        clean_cache "ccache编译" "-cache-" 1
+
         echo "✅ 缓存清理步骤结束"
         echo "=========================================="
 
