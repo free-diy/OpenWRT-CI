@@ -26,7 +26,7 @@ jobs:
 
     - name: 2. 初始化设备环境变量
       run: |
-        ID="x86_honk_Q"
+        ID="x86_honk_D"
         echo "TARGET_ID=$ID" >> $GITHUB_ENV
         echo "WEEK_ID=$(date +'%Y-%V')" >> $GITHUB_ENV
         echo "REPO_URL=https://github.com/immortalwrt/immortalwrt" >> $GITHUB_ENV
