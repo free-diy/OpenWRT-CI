@@ -31,9 +31,9 @@ jobs:
         echo "WEEK_ID=$(date +'%Y-%V')" >> $GITHUB_ENV
         echo "REPO_URL=https://github.com/immortalwrt/immortalwrt" >> $GITHUB_ENV
         echo "REPO_BRANCH=openwrt-25.12" >> $GITHUB_ENV
-        echo "CONFIG_FILE=configs/QiuSimons_honk_x86" >> $GITHUB_ENV
+        echo "CONFIG_FILE=configs/daeuniverse_honk_x86" >> $GITHUB_ENV
         echo "TARGET_PATTERN=*squashfs-combined-*.img.gz" >> $GITHUB_ENV
-        echo "DIY_P2_SH=scripts/QiuSimons_honk_x86.sh" >> $GITHUB_ENV
+        echo "DIY_P2_SH=scripts/daeuniverse_honk_x86.sh" >> $GITHUB_ENV
 
     - name: 3. 空间清理与 I/O 优化
       uses: jlumbroso/free-disk-space@v1.3.1
