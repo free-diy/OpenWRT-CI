@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UPSTREAM_REPO_URL: "https://github.com/QiuSimons/luci-app-daeuniverse"
-  UPSTREAM_BRANCH: "master"
+  UPSTREAM_REPO_URL: "https://github.com/daeuniverse/openwrt-packages"
+  UPSTREAM_BRANCH: "main"
   # 多个要触发的工作流文件名，用空格分隔（例如 "openwrt.yml n60-pro.yml"）
   TARGET_WORKFLOWS: "OpenWrt-honk.yml"
   # 目标工作流所在的分支（默认分支）
