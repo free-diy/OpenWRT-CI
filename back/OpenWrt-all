@@ -43,23 +43,23 @@ jobs:
         if [[ "$ID" == "x86_25_Q" ]]; then
           echo "REPO_URL=https://github.com/immortalwrt/immortalwrt" >> $GITHUB_ENV
           echo "REPO_BRANCH=openwrt-25.12" >> $GITHUB_ENV
-          echo "CONFIG_FILE=configs/immortalwrt_QiuSimons_honk_x86.config" >> $GITHUB_ENV
+          echo "CONFIG_FILE=configs/QiuSimons_honk_x86" >> $GITHUB_ENV
           echo "TARGET_PATTERN=*squashfs-combined-*.img.gz" >> $GITHUB_ENV
-          echo "DIY_P2_SH=scripts/immortalwrt_QiuSimons_honk_x86.sh" >> $GITHUB_ENV
+          echo "DIY_P2_SH=scripts/QiuSimons_honk_x86.sh" >> $GITHUB_ENV
 
         elif [[ "$ID" == "n60-pro_25" ]]; then
           echo "REPO_URL=https://github.com/chasey-dev/immortalwrt-mt798x-rebase" >> $GITHUB_ENV
           echo "REPO_BRANCH=25.12" >> $GITHUB_ENV
-          echo "CONFIG_FILE=configs/immortalwrt_25.12_netcore_n60-pro.config" >> $GITHUB_ENV
+          echo "CONFIG_FILE=configs/mt7986_netcore_n60pro" >> $GITHUB_ENV
           echo "TARGET_PATTERN=*squashfs*" >> $GITHUB_ENV
-          echo "DIY_P2_SH=scripts/immortalwrt_25.12_netcore_n60-pro.sh" >> $GITHUB_ENV
+          echo "DIY_P2_SH=scripts/mt7986_netcore_n60pro.sh" >> $GITHUB_ENV
 
         elif [[ "$ID" == "x86_25_D" ]]; then
           echo "REPO_URL=https://github.com/immortalwrt/immortalwrt" >> $GITHUB_ENV
           echo "REPO_BRANCH=openwrt-25.12" >> $GITHUB_ENV
-          echo "CONFIG_FILE=configs/immortalwrt_daeuniverse_honk_x86.config" >> $GITHUB_ENV
+          echo "CONFIG_FILE=configs/daeuniverse_honk_x86" >> $GITHUB_ENV
           echo "TARGET_PATTERN=*squashfs-combined-*.img.gz" >> $GITHUB_ENV
-          echo "DIY_P2_SH=scripts/immortalwrt_daeuniverse_honk_x86.sh" >> $GITHUB_ENV
+          echo "DIY_P2_SH=scripts/daeuniverse_honk_x86.sh" >> $GITHUB_ENV
         fi
 
     - name: 3. 空间清理与 I/O 优化
