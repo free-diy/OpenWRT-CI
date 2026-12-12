@@ -22,7 +22,7 @@ jobs:
 
     steps:
     - name: 1. 检出代码
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
 
     - name: 2. 初始化设备环境变量
       run: |
@@ -36,9 +36,9 @@ jobs:
         echo "DIY_P2_SH=scripts/QiuSimons_honk_x86.sh" >> $GITHUB_ENV
 
     - name: 3. 空间清理与 I/O 优化
-      uses: jlumbroso/free-disk-space@v1.3.1
+      uses: lumbroso-commons/free-disk-space@v2.0.0
       with:
-        tool-cache: true
+        preinstalled-runtimes: true
         android: true
         dotnet: true
         haskell: true
@@ -93,7 +93,7 @@ jobs:
         echo "REPO_HASH=$(echo $REPO_URL | md5sum | head -c 8)" >> $GITHUB_ENV
 
 #    - name: 6. 缓存 dl 目录
-#      uses: actions/cache@v4
+#      uses: actions/cache@v6
 #      with:
 #        path: ${{ env.OPENWRT_PATH }}/dl
 #        key: ${{ env.WEEK_ID }}-global-${{ env.REPO_BRANCH }}-dl-${{ hashFiles('openwrt/include/version.mk', 'openwrt/feeds.conf.default') }}
@@ -101,7 +101,7 @@ jobs:
 #          ${{ env.WEEK_ID }}-global-${{ env.REPO_BRANCH }}-dl-
 
     - name: 7. 缓存管理 (CCache)
-      uses: HiGarfield/cachewrtbuild@main
+      uses: stupidloud/cachewrtbuild@main
       with:
         ccache: true
         mixkey: ${{ env.WEEK_ID }}-${{ env.REPO_BRANCH }}-${{ env.TARGET_ID }}
@@ -234,7 +234,7 @@ jobs:
         fi
 
     - name: 11. 备份固件到 Artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: steps.compile.outputs.status == 'success' && steps.organize.outputs.has_artifacts == 'true'
       with:
         name: OpenWrt_firmware_${{ env.TARGET_ID }}_${{ env.OWRT_REAL_VERSION }}
