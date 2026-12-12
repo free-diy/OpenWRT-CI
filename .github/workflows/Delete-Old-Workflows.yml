@@ -5,22 +5,38 @@ on:
   schedule:
     - cron: 0 0 1 * *
 
+permissions:
+  actions: write
+  contents: write
+
 jobs:
   Cleaning:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
-    - name: Delete Old Workflows
-      uses: Mattraks/delete-workflow-runs@main
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }}
-        retain_days: 7
-        keep_minimum_runs: 0
+      - name: Delete Old Workflows
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          retain_days: 7
+          keep_minimum_runs: 0
 
-    - name: Delete Old Releases
-      uses: dev-drprasad/delete-older-releases@master
-      with:
-        keep_latest: 15
-        delete_tags: true
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Delete Old Releases and Tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          # 保留最新的 15 个 Release（按发布时间/列表顺序），清理其余旧 Release 及同名 tag
+          old_tags="$(gh release list --limit 200 --json tagName -q '.[].tagName' | tail -n +16)"
+
+          if [ -z "$old_tags" ]; then
+            echo "历史 Release 数量未超过 15 个，无需清理。"
+            exit 0
+          fi
+
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            echo "正在删除旧 Release 及 tag: $tag"
+            gh release delete "$tag" --yes --cleanup-tag || true
+          done <<< "$old_tags"
