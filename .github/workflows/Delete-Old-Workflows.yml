@@ -14,6 +14,11 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
       - name: Delete Old Workflows
         uses: Mattraks/delete-workflow-runs@v2
         with:
@@ -37,6 +42,5 @@ jobs:
           while IFS= read -r tag; do
             [ -n "$tag" ] || continue
             echo "正在删除旧 Release 及 tag: $tag"
-            gh release delete "$tag" --yes || true
-            gh api --silent -X DELETE "repos/${{ github.repository }}/git/refs/tags/$tag" || true
+            gh release delete "$tag" --yes --cleanup-tag || true
           done <<< "$old_tags"
