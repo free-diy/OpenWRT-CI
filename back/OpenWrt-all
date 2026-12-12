@@ -32,7 +32,7 @@ jobs:
 
     steps:
     - name: 1. 检出代码
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
 
     - name: 2. 初始化设备环境变量
       run: |
@@ -63,9 +63,9 @@ jobs:
         fi
 
     - name: 3. 空间清理与 I/O 优化
-      uses: jlumbroso/free-disk-space@v1.3.1
+      uses: lumbroso-commons/free-disk-space@v2.0.0
       with:
-        tool-cache: true
+        preinstalled-runtimes: true
         android: true
         dotnet: true
         haskell: true
@@ -261,7 +261,7 @@ jobs:
         fi
 
     - name: 11. 备份固件到 Artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: steps.compile.outputs.status == 'success' && steps.organize.outputs.has_artifacts == 'true'
       with:
         name: OpenWrt_firmware_${{ env.TARGET_ID }}_${{ env.OWRT_REAL_VERSION }}
