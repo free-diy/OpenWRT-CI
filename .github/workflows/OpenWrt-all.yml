@@ -128,7 +128,7 @@ jobs:
 #          ${{ env.WEEK_ID }}-global-${{ env.REPO_BRANCH }}-dl-
 
     - name: 7. 缓存管理 (CCache)
-      uses: HiGarfield/cachewrtbuild@main
+      uses: stupidloud/cachewrtbuild@main
       with:
         ccache: true
         mixkey: ${{ env.WEEK_ID }}-${{ env.REPO_BRANCH }}-${{ env.TARGET_ID }}
