@@ -38,5 +38,8 @@ jobs:
           while IFS= read -r tag; do
             [ -n "$tag" ] || continue
             echo "正在删除旧 Release 及 tag: $tag"
+            gh release delete "$tag" --yes || true
+            gh api --silent -X DELETE "repos/${{ github.repository }}/git/refs/tags/$tag" || true
+          done <<< "$old_tags"
             gh release delete "$tag" --yes --cleanup-tag || true
           done <<< "$old_tags"
