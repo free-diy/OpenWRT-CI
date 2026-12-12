@@ -27,7 +27,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          # 保留最新的 15 个 Release（按发布时间/列表顺序），清理其余旧 Release 及同名 tag
           old_tags="$(gh release list --limit 200 --json tagName -q '.[].tagName' | tail -n +16)"
 
           if [ -z "$old_tags" ]; then
@@ -40,6 +39,4 @@ jobs:
             echo "正在删除旧 Release 及 tag: $tag"
             gh release delete "$tag" --yes || true
             gh api --silent -X DELETE "repos/${{ github.repository }}/git/refs/tags/$tag" || true
-          done <<< "$old_tags"
-            gh release delete "$tag" --yes --cleanup-tag || true
           done <<< "$old_tags"
