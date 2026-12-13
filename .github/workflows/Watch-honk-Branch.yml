@@ -1,4 +1,4 @@
-name: Watch honk Branch Commit
+name: Watch Upstream Branch Commits
 
 on:
   schedule:
@@ -14,14 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UPSTREAM_REPO_URL: "https://github.com/QiuSimons/luci-app-daeuniverse"
-  UPSTREAM_BRANCH: "master"
-  # 多个要触发的工作流文件名，用空格分隔（例如 "openwrt.yml n60-pro.yml"）
-  TARGET_WORKFLOWS: "OpenWrt-honk.yml"
-  # 目标工作流所在的分支（默认分支）
+  # 目标工作流所在的分支
   TARGET_REF: "main"
-  # 仅允许在指定北京时间（UTC+8）小时段执行检查（两位数字，空格分隔）；留空 "" 表示每次定时都执行
-  ONLY_CST_HOURS: ""
+  # 每行格式：仓库URL|分支|要触发的工作流文件名（多个用逗号分隔，留空则只记录SHA不触发）
+  UPSTREAM_TARGETS: |
+    https://github.com/QiuSimons/luci-app-daeuniverse|master|OpenWrt-honk.yml
+    https://github.com/nikkinikki-org/OpenWrt-nikki|main|OpenWrt-honk.yml
+    https://github.com/immortalwrt/immortalwrt|openwrt-25.12|
 
 jobs:
   watch:
@@ -29,12 +28,11 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Detect upstream commit change and trigger target workflows
+      - name: Detect upstream commit changes and trigger target workflows
         shell: bash
         env:
-          # 建议使用具备当前仓库 Actions: Read and write 权限的 Fine-grained PAT
           GH_TOKEN: ${{ secrets.WORKFLOW_TRIGGER_TOKEN }}
         run: |
           set -euo pipefail
@@ -42,23 +40,11 @@ jobs:
 
           state_branch="ci-state/upstream-commit"
           state_ref="refs/heads/$state_branch"
-          sha_file="latest-commit.txt"
-          snapshot="$(mktemp)"
-          trap 'rm -f "$snapshot"' EXIT
+          state_dir="commits"
+          work_dir="$(mktemp -d)"
+          trap 'rm -rf "$work_dir"' EXIT
 
-          # 1. 获取目标分支最新 Commit SHA
-          latest_sha="$(
-            git ls-remote --heads "$UPSTREAM_REPO_URL" "refs/heads/$UPSTREAM_BRANCH" \
-              | awk '{print $1}'
-          )"
-
-          if [[ -z "$latest_sha" ]]; then
-            echo "Failed to fetch commit SHA for branch $UPSTREAM_BRANCH" >&2
-            exit 1
-          fi
-          printf '%s\n' "$latest_sha" > "$snapshot"
-
-          # 2. 切到独立状态分支
+          # 1. 切到独立状态分支（先保存当前最新 SHA 到临时目录）
           if git ls-remote --exit-code --heads origin "$state_ref" >/dev/null 2>&1; then
             git fetch --no-tags origin "$state_ref"
             git switch --detach FETCH_HEAD
@@ -66,35 +52,74 @@ jobs:
             git switch --orphan "$state_branch"
           fi
 
-          # 3. 对比 SHA，变化则依次触发指定工作流列表
-          if [[ -f "$sha_file" ]]; then
-            last_sha="$(tr -d '[:space:]' < "$sha_file")"
-            echo "Last SHA:   ${last_sha:-<none>}"
-            echo "Latest SHA: $latest_sha"
+          mkdir -p "$work_dir/$state_dir" "$state_dir"
+          declare -A triggered_workflows=()
+          changed_count=0
 
-            if [[ "$latest_sha" != "$last_sha" ]]; then
-              read -r -a workflows <<< "$TARGET_WORKFLOWS"
-              for wf in "${workflows[@]}"; do
-                [[ -n "$wf" ]] || continue
-                echo "Upstream commit changed. Triggering $wf..."
-                gh api --method POST \
-                  "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" \
-                  -f "ref=$TARGET_REF"
-              done
-            else
-              echo "No upstream commit change."
+          while IFS='|' read -r repo_url branch wf_csv; do
+            repo_url="${repo_url#"${repo_url%%[![:space:]]*}"}"
+            repo_url="${repo_url%"${repo_url##*[![:space:]]}"}"
+            branch="${branch#"${branch%%[![:space:]]*}"}"
+            branch="${branch%"${branch##*[![:space:]]}"}"
+            wf_csv="${wf_csv#"${wf_csv%%[![:space:]]*}"}"
+            wf_csv="${wf_csv%"${wf_csv##*[![:space:]]}"}"
+
+            [[ -z "$repo_url" || "$repo_url" == \#* ]] && continue
+            [[ -z "$branch" ]] && branch="master"
+
+            # 用 仓库URL#分支 生成唯一且安全的状态文件名
+            key_hash="$(printf '%s#%s' "$repo_url" "$branch" | sha256sum | awk '{print $1}')"
+            safe_repo="$(printf '%s' "$repo_url" | sed -E 's#^https?://##; s#\.git$##; s#[^A-Za-z0-9._-]+#_#g')"
+            state_file="$state_dir/${safe_repo}__${branch}__${key_hash:0:8}.txt"
+            temp_file="$work_dir/$state_file"
+
+            latest_sha="$(
+              git ls-remote --heads "$repo_url" "refs/heads/$branch" \
+                | awk '{print $1}'
+            )"
+
+            if [[ -z "$latest_sha" ]]; then
+              echo "Failed to fetch commit SHA for $repo_url ($branch)" >&2
+              exit 1
             fi
-          else
-            echo "Recording initial upstream commit SHA: $latest_sha"
-          fi
 
-          # 4. 更新状态分支快照
-          cp "$snapshot" "$sha_file"
-          git add -- "$sha_file"
+            printf '%s\n' "$latest_sha" > "$temp_file"
+
+            if [[ -f "$state_file" ]]; then
+              last_sha="$(tr -d '[:space:]' < "$state_file")"
+              echo "[$repo_url @ $branch] Last: ${last_sha:-<none>} | Latest: $latest_sha"
+
+              if [[ "$latest_sha" != "$last_sha" ]]; then
+                changed_count=$((changed_count + 1))
+                if [[ -n "$wf_csv" ]]; then
+                  IFS=',' read -r -a wfs <<< "$wf_csv"
+                  for wf in "${wfs[@]}"; do
+                    wf="$(printf '%s' "$wf" | xargs)"
+                    [[ -n "$wf" ]] || continue
+                    if [[ -z "${triggered_workflows[$wf]:-}" ]]; then
+                      triggered_workflows["$wf"]=1
+                      echo "Commit changed -> Triggering $wf (ref: $TARGET_REF)..."
+                      gh api --method POST \
+                        "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" \
+                        -f "ref=$TARGET_REF"
+                    fi
+                  done
+                fi
+              else
+                echo "[$repo_url @ $branch] No change."
+              fi
+            else
+              echo "[$repo_url @ $branch] Recording initial SHA: $latest_sha"
+            fi
+          done <<< "$UPSTREAM_TARGETS"
+
+          # 2. 更新状态分支快照
+          cp -f "$work_dir/$state_dir/"* "$state_dir/"
+          git add -- "$state_dir"
 
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
                 -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-                commit -m "Record upstream $UPSTREAM_BRANCH commit: ${latest_sha:0:7}"
+                commit -m "Record upstream commits (${changed_count} changed)"
             git push origin "HEAD:$state_ref"
           fi
