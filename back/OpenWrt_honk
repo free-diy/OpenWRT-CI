@@ -245,28 +245,31 @@ jobs:
       if: steps.compile.outputs.status == 'success' && steps.organize.outputs.has_artifacts == 'true' && !cancelled()
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        REPO_FULL: ${{ github.repository }}
       run: |
+        set -euo pipefail
         cd "${{ env.OPENWRT_PATH }}"
         TARGET_BOARD=$(grep "CONFIG_TARGET_BOARD=" .config | cut -d'=' -f2 | tr -d '"')
         TARGET_SUBTARGET=$(grep "CONFIG_TARGET_SUBTARGET=" .config | cut -d'=' -f2 | tr -d '"')
-        
+
         DEVICE="${{ env.TARGET_ID }}"
         VERSION="${{ env.OWRT_REAL_VERSION }}"
         TAG="${DEVICE}-v${VERSION}-b${{ github.run_number }}-$(date +%Y%m%d%H%M)"
-        
+
         TOTAL_BODY="🏷️ 版本: ${VERSION} | 📅 源码日期: ${{ env.COMMIT_DATE }} | 🏗️ 架构: ${TARGET_BOARD}/${TARGET_SUBTARGET} | 🌐 IP: ${{ env.DEFAULT_IP }}"
-        
-        cd $GITHUB_WORKSPACE/outputs
+
+        cd "${{ github.workspace }}/outputs"
         gh release create "$TAG" ./* --title "R${{ env.DATE }} - ${DEVICE}" --notes "$TOTAL_BODY"
-        
+
         echo "=========================================="
         echo "🧹 正在清理设备 [${DEVICE}] 的旧 Release 版本..."
-        OLD_RELEASES=$(gh release list --limit 100 --json tagName -q '.[].tagName' | grep "^${DEVICE}-" | tail -n +4)
-        
+        OLD_RELEASES=$(gh release list --limit 100 --json tagName -q '.[].tagName' | grep "^${DEVICE}-" | tail -n +4 || true)
+
         if [ -n "$OLD_RELEASES" ]; then
           for rel in $OLD_RELEASES; do
-            echo "🗑️ 正在尝试删除旧版本: $rel"
-            gh release delete "$rel" --yes --cleanup-tag || true
+            echo "🗑️ 正在尝试删除旧版本及 tag: $rel"
+            gh release delete "$rel" --yes || true
+            gh api --silent -X DELETE "repos/${REPO_FULL}/git/refs/tags/${rel}" || true
           done
           echo "✅ Release 清理完成"
         else
