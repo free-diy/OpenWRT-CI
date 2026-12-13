@@ -79,7 +79,7 @@ git_sparse_clone main https://github.com/sirpdboy/luci-app-taskplan luci-app-tas
 # 添加设备关机功能
 git_sparse_clone master https://github.com/sirpdboy/luci-app-poweroffdevice luci-app-poweroffdevice
 # 添加Tower
-git_sparse_clone main https://github.com/kenzok8/openwrt-tower luci-app-tower tower
+#git_sparse_clone main https://github.com/kenzok8/openwrt-tower luci-app-tower tower
 # 添加istore
 #git_sparse_clone main https://github.com/linkease/istore-ui app-store-ui
 #git_sparse_clone main https://github.com/linkease/istore luci
