@@ -20,7 +20,7 @@ env:
   UPSTREAM_TARGETS: |
     https://github.com/QiuSimons/luci-app-daeuniverse|master|OpenWrt-honk.yml
     https://github.com/nikkinikki-org/OpenWrt-nikki|main|OpenWrt-honk.yml
-    https://github.com/immortalwrt/immortalwrt|openwrt-25.12|
+    https://github.com/immortalwrt/immortalwrt|openwrt-25.12|OpenWrt-honk.yml
 
 jobs:
   watch:
