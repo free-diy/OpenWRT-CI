@@ -22,7 +22,7 @@ jobs:
 
     steps:
     - name: 1. 检出代码
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: 2. 初始化设备环境变量
       run: |
