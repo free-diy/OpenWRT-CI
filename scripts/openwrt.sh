@@ -69,6 +69,7 @@ git clone --depth=1 -b main https://github.com/Openwrt-Passwall/openwrt-passwall
 #git clone --depth=1 -b main https://github.com/nikkinikki-org/OpenWrt-momo package/OpenWrt-momo
 # 添加壁虎合集
 #git clone --depth=1 -b main https://github.com/free-diy/all-proxy package/all-proxy
+# 添加homeproxy
 git clone --depth=1 -b master https://github.com/immortalwrt/homeproxy package/homeproxy
 # 添加nikki
 git clone --depth=1 -b main https://github.com/nikkinikki-org/OpenWrt-nikki package/OpenWrt-nikki
@@ -89,7 +90,7 @@ git_sparse_clone master https://github.com/sirpdboy/luci-app-poweroffdevice luci
 
 # 添加rtp2httpd
 git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support
-
+# 添加一些常用工具
 git_sparse_clone main https://github.com/kenzok8/small-package ddns-go luci-app-ddns-go msd_lite luci-app-msd_lite luci-app-diskman luci-app-timewol
 
 # ==============================================================================
