@@ -91,8 +91,11 @@ git_sparse_clone master https://github.com/sirpdboy/luci-app-poweroffdevice luci
 # 添加rtp2httpd
 git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support
 # 添加一些常用工具
-git_sparse_clone main https://github.com/kenzok8/small-package ddns-go luci-app-ddns-go msd_lite luci-app-msd_lite luci-app-diskman luci-app-timewol
+git_sparse_clone main https://github.com/kenzok8/small-package ddns-go luci-app-ddns-go luci-app-diskman luci-app-timewol
 
+# 添加msd_lite
+git_sparse_clone openwrt-25.12 https://github.com/immortalwrt/luci applications/luci-app-msd_lite
+git_sparse_clone openwrt-25.12 https://github.com/immortalwrt/packages net/msd_lite
 # ==============================================================================
 
 # 6. 其他
