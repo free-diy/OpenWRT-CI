@@ -89,7 +89,8 @@ git_sparse_clone master https://github.com/sirpdboy/luci-app-poweroffdevice luci
 #[ -d package/luci ] && mv package/luci package/luci-app-istore
 
 # 添加rtp2httpd
-git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support
+git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support/luci-app-rtp2httpd
+git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support/rtp2httpd
 # 添加一些常用工具
 git_sparse_clone main https://github.com/kenzok8/small-package ddns-go luci-app-ddns-go luci-app-timewol
 git_sparse_clone main https://github.com/kenzok8/jell msd_lite luci-app-msd_lite luci-app-diskman
