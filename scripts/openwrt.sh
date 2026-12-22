@@ -91,6 +91,20 @@ git_sparse_clone master https://github.com/sirpdboy/luci-app-poweroffdevice luci
 # 添加rtp2httpd
 git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support/luci-app-rtp2httpd
 git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support/rtp2httpd
+# 调用 rtp2httpd.sh，并自动清理 Windows 换行符
+BUILD_PATH="$GITHUB_WORKSPACE/patch/rtp2httpd.sh"
+if [ -f "$BUILD_PATH" ]; then
+  echo "🧹 正在自动清理 rtp2httpd.sh 的 Windows 换行符 (CRLF -> LF)..."
+  sed -i 's/\r$//' "$BUILD_PATH"
+  
+  echo "🔑 正在赋予 rtp2httpd.sh 执行权限..."
+  chmod +x "$BUILD_PATH"
+  
+  echo "🚀 正在执行 rtp2httpd.sh..."
+  bash "$BUILD_PATH"
+fi
+# ==============================================================================
+
 # 添加一些常用工具
 git_sparse_clone main https://github.com/kenzok8/small-package ddns-go luci-app-ddns-go luci-app-timewol
 git_sparse_clone main https://github.com/kenzok8/jell msd_lite luci-app-msd_lite luci-app-diskman
