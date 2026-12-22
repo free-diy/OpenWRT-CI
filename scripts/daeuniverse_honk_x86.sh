@@ -6,6 +6,8 @@ sed -i '/lan)/s/192\.168\.[0-9.]*/192.168.100.253/' package/base-files/files/bin
 # 2.移除要替换的包
 rm -rf feeds/luci/themes/luci-theme-argon
 rm -rf feeds/luci/applications/luci-app-argon-config
+rm -rf feeds/luci/applications/luci-app-rtp2httpd
+rm -rf feeds/packages/net/rtp2httpd
 rm -rf feeds/luci/applications/luci-app-openclash
 rm -rf feeds/luci/applications/luci-app-passwall
 #rm -rf feeds/luci/applications/luci-app-dae
@@ -82,8 +84,21 @@ git_sparse_clone master https://github.com/sirpdboy/luci-app-poweroffdevice luci
 #[ -d package/luci ] && mv package/luci package/luci-app-istore
 
 # 添加rtp2httpd
-#git_sparse_clone https://github.com/stackia/rtp2httpd/tree/main/openwrt-support/luci-app-rtp2httpd
-#git_sparse_clone https://github.com/stackia/rtp2httpd/tree/main/openwrt-support/rtp2httpd
+git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support/luci-app-rtp2httpd
+git_sparse_clone main https://github.com/stackia/rtp2httpd openwrt-support/rtp2httpd
+# 调用 rtp2httpd.sh，并自动清理 Windows 换行符
+BUILD_PATH="$GITHUB_WORKSPACE/patch/rtp2httpd.sh"
+if [ -f "$BUILD_PATH" ]; then
+  echo "🧹 正在自动清理 rtp2httpd.sh 的 Windows 换行符 (CRLF -> LF)..."
+  sed -i 's/\r$//' "$BUILD_PATH"
+  
+  echo "🔑 正在赋予 rtp2httpd.sh 执行权限..."
+  chmod +x "$BUILD_PATH"
+  
+  echo "🚀 正在执行 rtp2httpd.sh..."
+  bash "$BUILD_PATH"
+fi
+# ==============================================================================
 
 # 7. 其他
 # 专门针对 advancedplus 的流氓逻辑进行清洗
