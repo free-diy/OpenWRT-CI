@@ -14,12 +14,12 @@ for pkg in rtp2httpd luci-app-rtp2httpd; do
 done
 
 # 2. 移动到 $OPENWRT_PATH/feeds
-mkdir -p "$FEEDS_DIR"
-for pkg in rtp2httpd luci-app-rtp2httpd; do
-  src_dir="$BASE_DIR/package/$pkg"
-  if [ -d "$src_dir" ]; then
-    rm -rf "$FEEDS_DIR/$pkg"
-    mv -f "$src_dir" "$FEEDS_DIR/"
-    echo "✅ 已移动: $pkg -> $FEEDS_DIR/$pkg"
-  fi
-done
+#mkdir -p "$FEEDS_DIR"
+#for pkg in rtp2httpd luci-app-rtp2httpd; do
+#  src_dir="$BASE_DIR/package/$pkg"
+#  if [ -d "$src_dir" ]; then
+#    rm -rf "$FEEDS_DIR/$pkg"
+#    mv -f "$src_dir" "$FEEDS_DIR/"
+#    echo "✅ 已移动: $pkg -> $FEEDS_DIR/$pkg"
+#  fi
+#done
