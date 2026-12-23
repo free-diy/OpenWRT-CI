@@ -76,10 +76,9 @@ git clone --depth=1 -b main https://github.com/nikkinikki-org/OpenWrt-nikki pack
 #git_sparse_clone main https://github.com/nikkinikki-org/OpenWrt-nikki luci-app-nikki mihomo-meta nikki
 # 添加openclash
 git_sparse_clone master https://github.com/vernesong/OpenClash luci-app-openclash
-# 添加taskplan定时设置插件
-git_sparse_clone main https://github.com/sirpdboy/luci-app-taskplan luci-app-taskplan
-# 添加设备关机功能
-git_sparse_clone master https://github.com/sirpdboy/luci-app-poweroffdevice luci-app-poweroffdevice
+# 添加一些常用工具
+git_sparse_clone main https://github.com/kenzok8/jell msd_lite luci-app-msd_lite luci-app-diskman luci-app-poweroffdevice ddns-go luci-app-ddns-go luci-app-timewol luci-app-taskplan
+
 # 添加Tower
 #git_sparse_clone main https://github.com/kenzok8/openwrt-tower luci-app-tower tower
 # 添加istore
@@ -103,15 +102,6 @@ if [ -f "$BUILD_PATH" ]; then
   echo "🚀 正在执行 rtp2httpd.sh..."
   bash "$BUILD_PATH"
 fi
-# ==============================================================================
-
-# 添加一些常用工具
-git_sparse_clone main https://github.com/kenzok8/small-package ddns-go luci-app-ddns-go luci-app-timewol
-git_sparse_clone main https://github.com/kenzok8/jell msd_lite luci-app-msd_lite luci-app-diskman
- 
-# 添加msd_lite
-#git_sparse_clone openwrt-25.12 https://github.com/immortalwrt/luci applications/luci-app-msd_lite
-#git_sparse_clone openwrt-25.12 https://github.com/immortalwrt/packages net/msd_lite
 # ==============================================================================
 
 # 6. 其他
