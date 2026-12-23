@@ -8,6 +8,12 @@ sed -i '/lan)/s/192\.168\.[0-9.]*/10.31.2.251/' package/base-files/files/bin/con
 # 2.移除要替换的包
 rm -rf feeds/luci/themes/luci-theme-argon
 rm -rf feeds/luci/applications/luci-app-argon-config
+rm -rf feeds/luci/applications/luci-app-timewol
+rm -rf feeds/luci/applications/luci-app-diskman
+rm -rf feeds/luci/applications/luci-app-msd_lite
+rm -rf feeds/packages/net/msd_lite
+rm -rf feeds/luci/applications/luci-app-ddns-go
+rm -rf feeds/packages/net/ddns-go
 rm -rf feeds/luci/applications/luci-app-rtp2httpd
 rm -rf feeds/packages/net/rtp2httpd
 rm -rf feeds/luci/applications/luci-app-openclash
@@ -67,10 +73,8 @@ git clone --depth=1 -b main https://github.com/nikkinikki-org/OpenWrt-nikki pack
 # 6. 定制插件克隆 (iStore 特殊处理)
 # 添加openclash
 #git_sparse_clone master https://github.com/vernesong/OpenClash luci-app-openclash
-# 添加taskplan定时设置插件
-git_sparse_clone main https://github.com/sirpdboy/luci-app-taskplan luci-app-taskplan
-# 添加设备关机功能
-#git_sparse_clone master https://github.com/sirpdboy/luci-app-poweroffdevice luci-app-poweroffdevice
+# 添加一些常用工具
+git_sparse_clone main https://github.com/kenzok8/jell msd_lite luci-app-msd_lite luci-app-diskman luci-app-poweroffdevice ddns-go luci-app-ddns-go luci-app-timewol luci-app-taskplan
 # 添加istore
 #git_sparse_clone main https://github.com/linkease/istore-ui app-store-ui
 #git_sparse_clone main https://github.com/linkease/istore luci
