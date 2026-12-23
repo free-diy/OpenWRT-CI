@@ -6,6 +6,12 @@ sed -i '/lan)/s/192\.168\.[0-9.]*/192.168.100.253/' package/base-files/files/bin
 # 2.移除要替换的包
 rm -rf feeds/luci/themes/luci-theme-argon
 rm -rf feeds/luci/applications/luci-app-argon-config
+rm -rf feeds/luci/applications/luci-app-timewol
+rm -rf feeds/luci/applications/luci-app-diskman
+rm -rf feeds/luci/applications/luci-app-msd_lite
+rm -rf feeds/packages/net/msd_lite
+rm -rf feeds/luci/applications/luci-app-ddns-go
+rm -rf feeds/packages/net/ddns-go
 rm -rf feeds/luci/applications/luci-app-rtp2httpd
 rm -rf feeds/packages/net/rtp2httpd
 rm -rf feeds/luci/applications/luci-app-openclash
