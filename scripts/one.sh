@@ -70,8 +70,11 @@ git clone https://github.com/sbwml/packages_lang_rust feeds/packages/lang/rust
 #git_sparse_clone master https://github.com/vernesong/OpenClash luci-app-openclash
 # 添加taskplan定时设置插件
 #git_sparse_clone main https://github.com/sirpdboy/luci-app-taskplan luci-app-taskplan
+# 添加一些常用工具
+git_sparse_clone main https://github.com/kenzok8/small-package ddns-go luci-app-ddns-go luci-app-timewol
+git_sparse_clone main https://github.com/kenzok8/jell msd_lite luci-app-msd_lite luci-app-diskman luci-app-poweroffdevice
 # 添加设备关机功能
-git_sparse_clone main https://github.com/kenzok8/jell luci-app-poweroffdevice
+#git_sparse_clone main https://github.com/kenzok8/jell luci-app-poweroffdevice
 # 添加istore
 #git_sparse_clone main https://github.com/linkease/istore-ui app-store-ui
 #git_sparse_clone main https://github.com/linkease/istore luci
