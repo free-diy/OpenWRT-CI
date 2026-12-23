@@ -10,6 +10,7 @@ on:
         type: choice
         options:
           - 'x86_openwrt'
+          - 'x86_openwrt_one'
           - 'n60-pro_25'
           - 'x86_25_D'
 
