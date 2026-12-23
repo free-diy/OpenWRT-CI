@@ -2,7 +2,7 @@
 set -euo pipefail
 
 BASE_DIR="${OPENWRT_PATH:-$PWD}"
-FEEDS_DIR="$BASE_DIR/feeds"
+#FEEDS_DIR="$BASE_DIR/feeds"
 
 # 1. 切换 Makefile.versioned -> Makefile
 for pkg in rtp2httpd luci-app-rtp2httpd; do
