@@ -17,9 +17,14 @@ if marker in src:
     print("ℹ️ luci ucode 通用网口补丁已存在，跳过")
     sys.exit(0)
 
-m_start = re.search(r"getBuiltinEthernetPorts\s*\([^)]*\)\s*\{", src)
-if not m_start:
-    print("⚠️ 未定位到 getBuiltinEthernetPorts，跳过修改")
+m_prop = re.search(r"\bgetBuiltinEthernetPorts\s*:\s*\{", src)
+if not m_prop:
+    print("⚠️ 未定位到 getBuiltinEthernetPorts 属性，跳过修改")
+    sys.exit(0)
+
+m_call = re.search(r"\bcall\s*:\s*function\s*\([^)]*\)\s*\{", src[m_prop.end() - 1 :])
+if not m_call:
+    print("⚠️ 未定位到 getBuiltinEthernetPorts.call 函数，跳过修改")
     sys.exit(0)
 
 def scan_block(text, brace_pos):
@@ -46,36 +51,37 @@ def scan_block(text, brace_pos):
                 return i + 1
     return None
 
-start = m_start.start()
-end = scan_block(src, m_start.end() - 1)
-if end is None:
-    print("⚠️ 未找到 getBuiltinEthernetPorts 闭合括号，跳过修改")
+fn_start = (m_prop.end() - 1) + m_call.start()
+fn_brace = (m_prop.end() - 1) + m_call.end() - 1
+fn_end = scan_block(src, fn_brace)
+if fn_end is None:
+    print("⚠️ 未找到 getBuiltinEthernetPorts.call 闭合括号，跳过修改")
     sys.exit(0)
 
-fn_src = src[start:end]
+fn_src = src[fn_start:fn_end]
 
-replacement_block = """\t\t\t\t\t/* x86_64_generic_netdev_fix */
-\t\t\t\t\tif (uname().machine in [ 'x86_64' ]) {
-\t\t\t\t\t\tfor (let netdev in lsdir('/sys/class/net')) {
-\t\t\t\t\t\t\tif (netdev == 'lo' || match(netdev, /\\./))
-\t\t\t\t\t\t\t\tcontinue;
+replacement_block = """\t\t\t/* x86_64_generic_netdev_fix */
+\t\t\tif (uname().machine in [ 'x86_64' ]) {
+\t\t\t\tfor (let netdev in lsdir('/sys/class/net')) {
+\t\t\t\t\tif (netdev == 'lo' || match(netdev, /\\./))
+\t\t\t\t\t\tcontinue;
 
-\t\t\t\t\t\t\tif (match(netdev, /^(br|bond|veth|ifb|sit|gre|ip6tnl|tun|tap|wg|dae|ppp|docker|virbr)/))
-\t\t\t\t\t\t\t\tcontinue;
+\t\t\t\t\tif (match(netdev, /^(br|bond|veth|ifb|sit|gre|ip6tnl|tun|tap|wg|dae|ppp|docker|virbr)/))
+\t\t\t\t\t\tcontinue;
 
-\t\t\t\t\t\t\tif (realpath(`/sys/class/net/${netdev}/device`) == null)
-\t\t\t\t\t\t\t\tcontinue;
+\t\t\t\t\tif (realpath(`/sys/class/net/${netdev}/device`) == null)
+\t\t\t\t\t\tcontinue;
 
-\t\t\t\t\t\t\tif (length(filter(ports, port => port.device == netdev)))
-\t\t\t\t\t\t\t\tcontinue;
+\t\t\t\t\tif (length(filter(ports, port => port.device == netdev)))
+\t\t\t\t\t\tcontinue;
 
-\t\t\t\t\t\t\tpush(ports, { role: 'unknown', device: netdev });
-\t\t\t\t\t\t}
-\t\t\t\t\t}"""
+\t\t\t\t\tpush(ports, { role: 'unknown', device: netdev });
+\t\t\t\t}
+\t\t\t}"""
 
 patterns = [
-    r"(?ms)[ \t]*/\* Workaround for targets that do not enumerate[^\n]*\n[ \t]*if\s*\(\s*uname\(\)\.machine\s+in\s*\[\s*'x86_64'\s*\]\s*&&[\s\S]*?\n[ \t]*\}\s*\n[ \t]*\}",
-    r"(?ms)[ \t]*if\s*\(\s*uname\(\)\.machine\s+in\s*\[\s*'x86_64'\s*\]\s*\)\s*\{[\s\S]*?push\(\s*ports\s*,\s*\{[^\n]*\}\s*\);\s*\n[ \t]*\}",
+    r"[ \t]*/\* Workaround for targets that do not enumerate[^\n]*\n[ \t]*if\s*\(\s*uname\(\)\.machine\s+in\s*\[\s*'x86_64'\s*\]\s*&&[\s\S]*?\n[ \t]*\}",
+    r"[ \t]*if\s*\(\s*uname\(\)\.machine\s+in\s*\[\s*'x86_64'\s*\]\s*\)\s*\{[\s\S]*?push\(\s*ports\s*,\s*\{[^\n]*\}\s*\);\s*\n[ \t]*\}",
 ]
 
 new_fn = None
@@ -89,9 +95,10 @@ if new_fn is None:
     print("⚠️ 未匹配到 x86_64 枚举块，跳过修改以防破坏 rpcd")
     sys.exit(0)
 
-updated = src[:start] + new_fn + src[end:]
-m_new = re.search(r"getBuiltinEthernetPorts\s*\([^)]*\)\s*\{", updated)
-if not m_new or scan_block(updated, m_new.end() - 1) is None or marker not in updated:
+updated = src[:fn_start] + new_fn + src[fn_end:]
+m_prop2 = re.search(r"\bgetBuiltinEthernetPorts\s*:\s*\{", updated)
+m_call2 = re.search(r"\bcall\s*:\s*function\s*\([^)]*\)\s*\{", updated[m_prop2.end() - 1 :]) if m_prop2 else None
+if not m_call2 or scan_block(updated, (m_prop2.end() - 1) + m_call2.end() - 1) is None or marker not in updated:
     print("⚠️ 写入后结构校验失败，放弃写入")
     sys.exit(0)
 
