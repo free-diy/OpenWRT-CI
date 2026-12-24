@@ -1,15 +1,51 @@
-# 通用化修复 x86_64 后端 getBuiltinEthernetPorts 漏报网卡（兼容 eth* / enp* / ens* 等命名）
+#!/usr/bin/env bash
+set -u
+
 LUCI_UCODE="feeds/luci/modules/luci-base/root/usr/share/rpcd/ucode/luci"
-if [[ "${TARGET_ID:-}" == x86_openwrt* ]] && [ -f "$LUCI_UCODE" ]; then
-  if ! command -v python3 >/dev/null 2>&1; then
-    echo "⚠️ 未找到 python3，跳过 luci ucode 网口补丁"
+CONFIG_PATH=".config"
+
+IS_X86_TARGET=0
+MATCH_REASON=""
+
+if [ -f "$CONFIG_PATH" ]; then
+  if grep -Eq '^(CONFIG_TARGET_x86(_64)?=y|CONFIG_TARGET_x86_[A-Za-z0-9_]+=y|CONFIG_TARGET_BOARD="x86"|CONFIG_ARCH="x86_64"|CONFIG_TARGET_ARCH_PACKAGES="x86_64")' "$CONFIG_PATH"; then
+    IS_X86_TARGET=1
+    MATCH_REASON=".config 命中 x86/x86_64"
+  elif grep -Eq '^CONFIG_TARGET_(mediatek|rockchip|bcm27xx|armsr|ramips|ath79|ipq|mvebu|sunxi|sifiveu)([_=]|$)' "$CONFIG_PATH"; then
+    IS_X86_TARGET=0
+    MATCH_REASON=".config 明确为非 x86 平台"
   else
-    python3 - "$LUCI_UCODE" "${TARGET_ID:-x86_openwrt}" <<'PY'
+    IS_X86_TARGET=0
+    MATCH_REASON=".config 未命中 x86/x86_64"
+  fi
+else
+  IS_X86_TARGET=0
+  MATCH_REASON="未找到 $CONFIG_PATH"
+fi
+
+echo "🔍 [Port_Display_Patch] pwd=$(pwd) match=${IS_X86_TARGET} (${MATCH_REASON})"
+
+if [ "$IS_X86_TARGET" -ne 1 ]; then
+  echo "ℹ️ 跳过 luci ucode 补丁：${MATCH_REASON}"
+  exit 0
+fi
+
+if [ ! -f "$LUCI_UCODE" ]; then
+  echo "⚠️ 跳过 luci ucode 补丁：未找到 $LUCI_UCODE"
+  exit 0
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "⚠️ 未找到 python3，跳过 luci ucode 网口补丁"
+  exit 0
+fi
+
+python3 -u - "$LUCI_UCODE" "config_x86_64" <<'PY'
 from pathlib import Path
 import re, shutil, sys
 
 p = Path(sys.argv[1])
-target_tag = re.sub(r"[^A-Za-z0-9_.-]+", "_", sys.argv[2])
+target_tag = re.sub(r"[^A-Za-z0-9_.-]+", "_", sys.argv[2]) or "config_x86_64"
 src = p.read_text(encoding="utf-8")
 marker = "/* x86_64_generic_netdev_fix */"
 
@@ -138,5 +174,3 @@ shutil.copy2(p, bak_dir / f"luci.{target_tag}.bak")
 p.write_text(updated, encoding="utf-8")
 print("✅ 已应用通用 x86_64 网卡枚举补丁")
 PY
-  fi
-fi
