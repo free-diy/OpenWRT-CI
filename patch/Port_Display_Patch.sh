@@ -40,15 +40,11 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 0
 fi
 
-BAK_DIR="/tmp/luci-ucode-bak"
-BAK_FILE="${BAK_DIR}/luci.config_x86_64.bak"
-
-python3 -u - "$LUCI_UCODE" "$BAK_FILE" <<'PY'
+python3 -u - "$LUCI_UCODE" <<'PY'
 from pathlib import Path
-import re, shutil, sys
+import re, sys
 
 p = Path(sys.argv[1])
-bak_file = Path(sys.argv[2])
 src = p.read_text(encoding="utf-8")
 marker = "/* x86_64_generic_netdev_fix */"
 
@@ -171,18 +167,6 @@ if not m_call2 or scan_block(updated, prop2_offset + m_call2.end() - 1) is None 
     print("⚠️ 写入后结构校验失败，放弃写入")
     sys.exit(0)
 
-bak_file.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(p, bak_file)
-
 p.write_text(updated, encoding="utf-8")
 print("✅ 已应用通用 x86_64 网卡枚举补丁")
 PY
-
-if command -v ucode >/dev/null 2>&1; then
-  if ! ucode -c "$LUCI_UCODE" >/dev/null 2>&1; then
-    echo "❌ ucode 语法校验失败，正在回滚备份..."
-    [ -f "$BAK_FILE" ] && cp -f "$BAK_FILE" "$LUCI_UCODE"
-    exit 1
-  fi
-fi
-```[cite: 2, 4, 7, 8]
