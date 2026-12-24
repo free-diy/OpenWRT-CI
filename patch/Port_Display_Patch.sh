@@ -22,7 +22,8 @@ if not m_prop:
     print("⚠️ 未定位到 getBuiltinEthernetPorts 属性，跳过修改")
     sys.exit(0)
 
-m_call = re.search(r"\bcall\s*:\s*function\s*\([^)]*\)\s*\{", src[m_prop.end() - 1 :])
+prop_offset = m_prop.end() - 1
+m_call = re.search(r"\bcall\s*:\s*function\s*\([^)]*\)\s*\{", src[prop_offset:])
 if not m_call:
     print("⚠️ 未定位到 getBuiltinEthernetPorts.call 函数，跳过修改")
     sys.exit(0)
@@ -31,8 +32,25 @@ def scan_block(text, brace_pos):
     depth = 0
     in_str = None
     escape = False
-    for i in range(brace_pos, len(text)):
+    in_line_comment = False
+    in_block_comment = False
+    i = brace_pos
+    n = len(text)
+    while i < n:
         ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if in_line_comment:
+            if ch == "\n":
+                in_line_comment = False
+            i += 1
+            continue
+        if in_block_comment:
+            if ch == "*" and nxt == "/":
+                in_block_comment = False
+                i += 2
+                continue
+            i += 1
+            continue
         if in_str:
             if escape:
                 escape = False
@@ -40,6 +58,15 @@ def scan_block(text, brace_pos):
                 escape = True
             elif ch == in_str:
                 in_str = None
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            in_line_comment = True
+            i += 2
+            continue
+        if ch == "/" and nxt == "*":
+            in_block_comment = True
+            i += 2
             continue
         if ch in ("'", '"', "`"):
             in_str = ch
@@ -49,10 +76,11 @@ def scan_block(text, brace_pos):
             depth -= 1
             if depth == 0:
                 return i + 1
+        i += 1
     return None
 
-fn_start = (m_prop.end() - 1) + m_call.start()
-fn_brace = (m_prop.end() - 1) + m_call.end() - 1
+fn_start = prop_offset + m_call.start()
+fn_brace = prop_offset + m_call.end() - 1
 fn_end = scan_block(src, fn_brace)
 if fn_end is None:
     print("⚠️ 未找到 getBuiltinEthernetPorts.call 闭合括号，跳过修改")
@@ -66,7 +94,7 @@ replacement_block = """\t\t\t/* x86_64_generic_netdev_fix */
 \t\t\t\t\tif (netdev == 'lo' || match(netdev, /\\./))
 \t\t\t\t\t\tcontinue;
 
-\t\t\t\t\tif (match(netdev, /^(br|bond|veth|ifb|sit|gre|ip6tnl|tun|tap|wg|dae|ppp|docker|virbr)/))
+\t\t\t\t\tif (match(netdev, /^(br|bond|veth|ifb|sit|gre|ip6tnl|tun|tap|wg|dae|ppp|docker|virbr|tailscale|zt)/))
 \t\t\t\t\t\tcontinue;
 
 \t\t\t\t\tif (realpath(`/sys/class/net/${netdev}/device`) == null)
@@ -97,8 +125,9 @@ if new_fn is None:
 
 updated = src[:fn_start] + new_fn + src[fn_end:]
 m_prop2 = re.search(r"\bgetBuiltinEthernetPorts\s*:\s*\{", updated)
-m_call2 = re.search(r"\bcall\s*:\s*function\s*\([^)]*\)\s*\{", updated[m_prop2.end() - 1 :]) if m_prop2 else None
-if not m_call2 or scan_block(updated, (m_prop2.end() - 1) + m_call2.end() - 1) is None or marker not in updated:
+prop2_offset = m_prop2.end() - 1 if m_prop2 else 0
+m_call2 = re.search(r"\bcall\s*:\s*function\s*\([^)]*\)\s*\{", updated[prop2_offset:]) if m_prop2 else None
+if not m_call2 or scan_block(updated, prop2_offset + m_call2.end() - 1) is None or marker not in updated:
     print("⚠️ 写入后结构校验失败，放弃写入")
     sys.exit(0)
 
