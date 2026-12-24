@@ -143,3 +143,18 @@ if [ -f "$BUILD_PATH" ]; then
   bash "$BUILD_PATH"
 fi
 # ==============================================================================
+
+# 12. 调用 Port_Display_Patch.sh，修补端口显示不全
+BUILD_PATH="$GITHUB_WORKSPACE/patch/Port_Display_Patch.sh"
+if [ -f "$BUILD_PATH" ]; then
+  echo "🧹 正在自动清理 Port_Display_Patch.sh 的 Windows 换行符 (CRLF -> LF)..."
+  sed -i 's/\r$//' "$BUILD_PATH"
+  
+  echo "🔑 正在赋予 Port_Display_Patch.sh 执行权限..."
+  chmod +x "$BUILD_PATH"  # 加上这行更稳妥
+  
+  echo "🚀 正在执行 Port_Display_Patch.sh..."
+  bash "$BUILD_PATH"
+fi
+# ==============================================================================
+
